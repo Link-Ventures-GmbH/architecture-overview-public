@@ -50,8 +50,11 @@ Where the registry is and which hosts its feeds may reach lives only in
 { "products": "/path/to/leitstand", "hosts": ["root@1.2.3.4"] }
 ```
 
-Adapter types: `ssh-docker-sqlite` (a container on a server) and `fly-sqlite`
-(a Fly app via the local `fly` login; host entry `fly:<app>`). The adapter script lives in
+Adapter types: `ssh-docker-sqlite` (a container on a server), `fly-sqlite`
+(a Fly app via the local `fly` login; host entry `fly:<app>`) and `local-http` (the adapter runs on
+this machine and asks the system over HTTPS; host entry is the origin, such as `https://app.example`,
+and the token comes from `~/.linklabs/architecture-overview/secrets.json`, `{ "<origin>": "<token>" }`,
+handed to the script as `AO_FEED_TOKEN`). The adapter script lives in
 `adapters/<name>/usage-feed.cjs` or `.py` (or in your own folder: `"adapters": "/path"` in `control.json`,
 so your feeds stay out of this repo) and runs with the interpreter its file type names.
 `adapters/example` is a working feed to start from. Its
@@ -216,6 +219,15 @@ listed under the traces as "Not on the map".
   `stdin` is piped into the command, so a feed script can run on a server without being stored
   there. A dropped feed is restarted at most once a minute. `adapters/example/usage-feed.cjs`
   shows the protocol with made-up data.
+
+  **Activity** is the second kind of feed (`activity-live/1`), for systems with tenants where the
+  question is what people do, not what a request does inside: `hello` with `kinds` (id and label,
+  in the order they should show), `tenants` (id, name, members), one `act` line per action (id, at,
+  tenant, user, kind, optional label, via `ui` or `api`, optional `n` for many at once) and `ready`.
+  The Usage tab then shows the day or the last seven days: numbers per kind, tenants and people as
+  stacked bars, the course of the day, and the live list. What a label may say is the feed's
+  decision; keep names of customers out of it. `adapters/example-activity/usage-feed.cjs` shows
+  it with made-up data.
 
 ## What you see
 

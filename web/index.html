@@ -198,6 +198,28 @@
         </div>
         <div class="ev-trace" id="ev-trace" hidden></div>
       </div>
+      <div class="ac-stage" id="ac-stage" hidden>
+        <div class="ac-head">
+          <div class="ac-kpis" id="ac-kpis"></div>
+          <div class="ag-mode ac-range" role="group" aria-label="Period">
+            <button data-acrange="today" aria-pressed="true">Today</button>
+            <button data-acrange="week" aria-pressed="false">7 days</button>
+          </div>
+        </div>
+        <div class="ev-band ac-card ac-card-tenants">
+          <div class="ev-band-head"><span class="eyebrow">Tenants</span><span class="ev-band-meta" id="ac-tenants-meta"></span></div>
+          <ol class="ac-list" id="ac-tenants"></ol>
+        </div>
+        <div class="ev-band ac-card ac-card-chart">
+          <div class="ev-band-head"><span class="eyebrow" id="ac-chart-title">Through the day</span><span class="ev-band-meta" id="ac-chart-meta"></span></div>
+          <div class="ac-chart" id="ac-chart"></div>
+          <div class="ac-legend" id="ac-legend"></div>
+        </div>
+        <div class="ev-band ac-card ac-card-people">
+          <div class="ev-band-head"><span class="eyebrow">People</span><span class="ev-band-meta" id="ac-people-meta"></span></div>
+          <ol class="ac-list ac-people" id="ac-people"></ol>
+        </div>
+      </div>
       <div class="us-stage" id="us-stage" hidden>
         <div class="ag-mode ev-mode" role="group" aria-label="Usage view">
           <button data-usmode="accounts" aria-pressed="true">Accounts</button>
@@ -281,6 +303,11 @@
         <div class="ag-block"><span class="eyebrow">Field × model</span><div id="ev-matrix"></div></div>
         <button class="bar-btn ev-needs" id="ev-needs" hidden>Source needs</button>
         <div class="ag-block"><span class="eyebrow">Questions</span><ol class="ev-questions" id="ev-questions"></ol></div>
+      </section>
+
+      <section class="ac-rail" id="ac-rail">
+        <div class="now us-now" id="ac-status"></div>
+        <div class="ag-block ac-live"><span class="eyebrow">Happening now</span><ol class="ac-ticker" id="ac-ticker"></ol></div>
       </section>
 
       <section class="us-rail" id="us-rail">

@@ -13,6 +13,7 @@ import { registry } from './products.js';
 
 const STORE = path.join(os.homedir(), '.linklabs', 'architecture-overview');
 const KEEP = 600;
+const KEEP_ACTS = 10_000;
 const RESTART_MS = 60_000; // one new connection a minute at most: servers with SSH rate limits stay calm
 
 export function usagePath(root) {
@@ -39,6 +40,11 @@ function flyEnv() {
     const m = /^access_token:\s*(\S+)/m.exec(readFileSync(path.join(os.homedir(), '.fly', 'config.yml'), 'utf8'));
     return m ? { FLY_ACCESS_TOKEN: m[1] } : {};
   } catch { return {}; }
+}
+
+/** The token for a feed that asks over HTTPS: ~/.linklabs/architecture-overview/secrets.json, { "<origin>": "<token>" }. */
+export function feedSecret(origin, file = path.join(STORE, 'secrets.json')) {
+  try { const v = JSON.parse(readFileSync(file, 'utf8'))[origin]; return typeof v === 'string' && v ? v : null; } catch { return null; }
 }
 
 /** Who an account is to the network owner: owner, team, known, test or stranger. */
@@ -85,6 +91,11 @@ export class Usage {
     this.traces = new Map();
     this.pending = [];
     this.touched = new Set();
+    // activity-live/1: what people do in a system with tenants, one line per action
+    this.kinds = null;
+    this.tenants = [];
+    this.acts = [];
+    this.actPending = [];
   }
 
   get enabled() { return !!this.cfg; }
@@ -108,10 +119,16 @@ export class Usage {
   start() {
     if (!this.cfg || this.closed || this.child) return;
     const [cmd, ...args] = this.cfg.command;
+    let env = this.cfg.flyToken ? { ...process.env, ...flyEnv() } : process.env;
+    if (this.cfg.secret) {
+      const token = feedSecret(this.cfg.secret);
+      if (!token) { this.setStatus('error', `no token for ${this.cfg.secret} in secrets.json`); this.later(); return; }
+      env = { ...env, AO_FEED_TOKEN: token };
+    }
     this.setStatus('connecting');
     let child;
     try {
-      child = spawn(cmd, args, { stdio: ['pipe', 'pipe', 'pipe'], env: this.cfg.flyToken ? { ...process.env, ...flyEnv() } : process.env });
+      child = spawn(cmd, args, { stdio: ['pipe', 'pipe', 'pipe'], env });
     } catch (e) {
       this.setStatus('error', e.message);
       this.later();
@@ -160,7 +177,19 @@ export class Usage {
   }
 
   onLine(o) {
-    if (o.t === 'hello') { this.status.system = o.system || null; this.status.labels = o.labels || null; this.traces.clear(); this.web = []; this.setStatus('loading'); return; }
+    if (o.t === 'hello') {
+      this.status.system = o.system || null; this.status.labels = o.labels || null; this.status.schema = o.schema || null;
+      this.kinds = Array.isArray(o.kinds) ? o.kinds : null;
+      this.traces.clear(); this.web = []; this.acts = []; this.actPending = [];
+      this.setStatus('loading');
+      return;
+    }
+    if (o.t === 'tenants') {
+      this.tenants = o.tenants || [];
+      if (this.status.state === 'live') this.send('usage-tenants', this.tenants);
+      return;
+    }
+    if (o.t === 'act') { this.addAct(o); return; }
     if (o.t === 'ready') { this.setStatus('live'); this.send('usage-snapshot', this.snapshot()); return; }
     if (o.t === 'sources') { this.sources = new Map((o.sources || []).map((s) => [s.id, s])); return; }
     if (o.t === 'users') {
@@ -225,6 +254,16 @@ export class Usage {
     if (this.status.state === 'live' && !this.flushT) this.flushT = setTimeout(() => this.flush(), 250);
   }
 
+  /** One action of a person in a tenant (activity-live/1); the feed decides what a label may say. */
+  addAct(a) {
+    if (!a.at || !a.kind) return;
+    const row = { id: a.id ?? null, at: a.at, tenant: a.tenant ?? null, user: a.user ?? null, kind: String(a.kind), label: a.label ?? null, via: a.via ?? null, n: Number(a.n) > 0 ? Number(a.n) : 1 };
+    this.acts.push(row);
+    if (this.acts.length > KEEP_ACTS) this.acts.splice(0, this.acts.length - KEEP_ACTS);
+    this.actPending.push(row);
+    if (this.status.state === 'live' && !this.flushT) this.flushT = setTimeout(() => this.flush(), 250);
+  }
+
   /** A request from outside (no account, or refused): kept for the live list, never with an address. */
   addWeb(r) {
     const { t: _t, ...row } = r;
@@ -238,6 +277,8 @@ export class Usage {
     this.flushT = null;
     const web = this.webPending.splice(0);
     if (web.length) this.send('usage-web', web);
+    const acts = this.actPending.splice(0);
+    if (acts.length) this.send('usage-act', acts);
     const evs = this.pending.splice(0);
     const traces = [...this.touched].map((id) => this.traces.get(id)).filter(Boolean).map(brief);
     this.touched.clear();
@@ -253,6 +294,7 @@ export class Usage {
     if (!this.cfg) return { enabled: false };
     this.pending = [];
     this.webPending = [];
+    this.actPending = [];
     this.touched.clear();
     return this.peek();
   }
@@ -271,6 +313,7 @@ export class Usage {
       sources: [...this.sources.values()],
       own: { tools: this.cfg.own_tools || [], sources: this.cfg.own_sources || [] },
       traces: [...this.traces.values()].map(brief),
+      activity: this.status.schema === 'activity-live/1' ? { kinds: this.kinds || [], tenants: this.tenants, acts: this.acts } : null,
     };
   }
 }

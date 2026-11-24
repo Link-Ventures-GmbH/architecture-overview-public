@@ -4,6 +4,7 @@
 import { createAgentsView } from './agents.js';
 import { createEvalsView } from './evals.js';
 import { createUsageView } from './usage.js';
+import { createActivityView } from './activity.js';
 
 const $ = (id) => document.getElementById(id);
 const HUES = ['#6FE3FF', '#A08CFF', '#5CF0B4', '#FFC24B', '#FF7B93', '#4DA3FF', '#C6F36B', '#E08CFF', '#7FF5E8', '#FF9F6B'];
@@ -125,13 +126,17 @@ function connect() {
     setGraph(d.graph);
     evalsView.setSnapshot(d.evals);
     setEvalsTab(!!d.evals?.enabled);
+    // a feed of actions by tenant has its own picture; both share the Usage tab
+    if (S.view === 'usage' && S.usageActivity !== !!d.usage?.activity) usagePane().hide();
+    S.usageActivity = !!d.usage?.activity;
     usageView.setSnapshot(d.usage);
+    activityView.setSnapshot(d.usage);
     setUsageTab(!!d.usage?.enabled);
     // a product tile in the control room opens its project straight in the usage view
     if (S.pendingView) { const v = S.pendingView; S.pendingView = null; if (v !== 'usage' || d.usage?.enabled) setView(v); }
     if (S.view === 'agents') agentsView.show();
     if (S.view === 'evals') evalsView.show();
-    if (S.view === 'usage') usageView.show();
+    if (S.view === 'usage') usagePane().show();
     renderHeader();
     renderFeed();
     renderTimeline();
@@ -157,8 +162,18 @@ function connect() {
   es.addEventListener('evals-flow', (e) => evalsView.onFlows(JSON.parse(e.data)));
   es.addEventListener('evals-config', (e) => setEvalsTab(JSON.parse(e.data).enabled));
   es.addEventListener('usage-config', (e) => setUsageTab(JSON.parse(e.data).enabled));
-  es.addEventListener('usage-status', (e) => usageView.onStatus(JSON.parse(e.data)));
-  es.addEventListener('usage-snapshot', (e) => usageView.setSnapshot(JSON.parse(e.data)));
+  es.addEventListener('usage-status', (e) => { const d = JSON.parse(e.data); usageView.onStatus(d); activityView.onStatus(d); });
+  es.addEventListener('usage-snapshot', (e) => {
+    const d = JSON.parse(e.data);
+    const switched = S.usageActivity !== !!d.activity;
+    if (S.view === 'usage' && switched) usagePane().hide();
+    S.usageActivity = !!d.activity;
+    usageView.setSnapshot(d);
+    activityView.setSnapshot(d);
+    if (S.view === 'usage' && switched) usagePane().show();
+  });
+  es.addEventListener('usage-act', (e) => activityView.onActs(JSON.parse(e.data)));
+  es.addEventListener('usage-tenants', (e) => activityView.onTenants(JSON.parse(e.data)));
   es.addEventListener('usage-users', (e) => usageView.onUsers(JSON.parse(e.data)));
   es.addEventListener('usage-ev', (e) => usageView.onEvents(JSON.parse(e.data)));
   es.addEventListener('usage-web', (e) => usageView.onWeb(JSON.parse(e.data)));
@@ -231,6 +246,11 @@ function envRow(e) {
 
 function kpis(u) {
   const k = (n, label, cls = '') => `<div class="ct-kpi ${cls}"><b>${n == null ? '–' : fmtNum(n)}</b><small>${label}</small></div>`;
+  if (u.activity) {
+    const a = u.activity;
+    return '<div class="ct-kpis">' + k(a.actions, 'actions today') + k(a.people, 'people active') + k(a.tenants, 'tenants active')
+      + a.top.map((t) => k(t.n, esc(t.label.toLowerCase()))).join('') + '</div>';
+  }
   return '<div class="ct-kpis">'
     + k(u.active, 'active today') + k(u.calls, 'calls 24 h') + k(u.accounts, 'accounts')
     + k(u.strangersActive, 'strangers today', u.strangersActive ? 'warn' : '') + k(u.fresh, 'new in 7 days')
@@ -375,10 +395,10 @@ function setView(view) {
   try { localStorage.setItem('ao-view', view); } catch { /* private window */ }
   if (was === 'agents' && view !== 'agents') agentsView.hide();
   if (was === 'evals' && view !== 'evals') evalsView.hide();
-  if (was === 'usage' && view !== 'usage') usageView.hide();
+  if (was === 'usage' && view !== 'usage') usagePane().hide();
   if (view === 'agents') { renderViewSwitch(); agentsView.show(); return; }
   if (view === 'evals') { renderViewSwitch(); evalsView.show(); return; }
-  if (view === 'usage') { renderViewSwitch(); usageView.show(); return; }
+  if (view === 'usage') { renderViewSwitch(); usagePane().show(); return; }
   S.seen.clear();
   S.selected = null;
   $('detail').hidden = true;
@@ -1310,6 +1330,8 @@ document.fonts?.ready.then(() => setTimeout(relayout, 50));
 const agentsView = createAgentsView({ toast });
 const evalsView = createEvalsView({ projectQuery, repoName: () => S.graph?.repo.name });
 const usageView = createUsageView({ projectQuery });
+const activityView = createActivityView();
+const usagePane = () => (S.usageActivity ? activityView : usageView);
 
 /** The Evals and Usage tabs only exist for projects that have a source for them. */
 function setEvalsTab(on) { setOptionalTab('evals', on); }

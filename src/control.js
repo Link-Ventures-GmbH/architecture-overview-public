@@ -143,6 +143,21 @@ export function summarize(snap, now = Date.now()) {
   const ids = new Set(users.map((u) => u.id));
   const since = (t, ms) => t && Date.parse(String(t).replace(' ', 'T')) >= now - ms;
   const web = snap.outside?.web;
+  if (snap.activity) {
+    // a system with tenants: the day is its actions, not accounts and calls
+    const day = new Date(now).toDateString();
+    const acts = snap.activity.acts.filter((a) => new Date(a.at).toDateString() === day);
+    const sum = (list) => list.reduce((s, a) => s + (a.n || 1), 0);
+    return {
+      status: snap.status?.state || 'off',
+      activity: {
+        actions: sum(acts),
+        people: new Set(acts.map((a) => a.user).filter(Boolean)).size,
+        tenants: new Set(acts.map((a) => a.tenant).filter(Boolean)).size,
+        top: (snap.activity.kinds || []).map((k) => ({ label: k.label, n: sum(acts.filter((a) => a.kind === k.id)) })).filter((k) => k.n).sort((a, b) => b.n - a.n).slice(0, 3),
+      },
+    };
+  }
   return {
     status: snap.status?.state || 'off',
     accounts: users.length,

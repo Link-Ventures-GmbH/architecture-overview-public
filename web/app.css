@@ -528,6 +528,8 @@ body[data-view='usage'] .activity-wrap,
 body[data-view='usage'] #empty,
 body[data-view='usage'] #rt-empty { display: none !important; }
 body:not([data-view='usage']) .us-rail { display: none; }
+body:not([data-view='usage']) .ac-rail, body:not([data-usage='activity']) .ac-rail { display: none; }
+body[data-view='usage'][data-usage='activity'] .us-rail { display: none; }
 
 .agents-stage { position: absolute; inset: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.3fr); gap: 18px; padding: 18px 22px 18px 24px; }
 .ag-tree-wrap, .ag-world-wrap { position: relative; min-height: 0; border-radius: var(--r); border: 1px solid rgba(111, 227, 255, .12);
@@ -1282,3 +1284,61 @@ body.tabs-5 .repo { padding-left: 22px; }
 .rs-finding.rs-hoch b { color: var(--coral); }
 .rs-finding.rs-mittel b { color: var(--amber); }
 .rs-finding em { grid-column: 2; font-style: normal; font-size: 11px; color: var(--steel); }
+
+/* ---------- Activity: what people do in a system with tenants ---------- */
+.ac-stage { position: absolute; inset: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: 'head head' 'tenants chart' 'tenants people'; gap: 12px; padding: 18px 22px 18px 24px; }
+.ac-head { grid-area: head; display: flex; align-items: stretch; gap: 12px; }
+.ac-range { position: static; align-self: flex-start; flex: none; }
+.ac-kpis { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+.ac-kpi { display: grid; gap: 7px; align-content: center; padding: 12px 14px; border-radius: var(--r); background: rgba(13, 28, 68, .7); border: 1px solid rgba(111, 227, 255, .12); }
+.ac-kpi b { font: 800 30px/1 var(--f-display); color: var(--paper); font-variant-numeric: tabular-nums; }
+.ac-kpi span { font: 600 13px/1.25 var(--f-text); color: var(--fog); }
+.ac-card { padding: 14px 16px; background: rgba(13, 28, 68, .45); overflow: hidden; }
+.ac-card-tenants { grid-area: tenants; }
+.ac-card-chart { grid-area: chart; }
+.ac-card-people { grid-area: people; }
+.ac-list { list-style: none; margin: 0; padding: 0 6px 0 0; display: grid; gap: 14px; align-content: start; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--navy-3) transparent; }
+.ac-people { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px 22px; }
+.ac-row, .ac-person { display: grid; gap: 6px; min-width: 0; }
+.ac-row-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+.ac-row-head b { font: 700 17px/1.2 var(--f-text); color: var(--paper); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ac-row-head span { flex: none; font: 500 13px/1.2 var(--f-text); color: var(--fog); font-variant-numeric: tabular-nums; }
+.ac-person .ac-row-head b { font-size: 15px; }
+.ac-person .ac-row-head span { flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ac-person.on .ac-row-head b::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 8px var(--mint); vertical-align: middle; }
+.ac-bar { display: flex; height: 14px; border-radius: 2px; overflow: hidden; background: rgba(127, 141, 179, .15); }
+.ac-person .ac-bar { height: 8px; }
+.ac-bar i { display: block; height: 100%; min-width: 2px; }
+.ac-chips { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.ac-chip { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/1.3 var(--f-text); color: var(--fog); white-space: nowrap; }
+.ac-chip i { width: 9px; height: 9px; border-radius: 2px; flex: none; }
+.ac-chip.dim { color: var(--steel); }
+.ac-quiet { padding-top: 12px; border-top: 1px solid rgba(111, 227, 255, .12); font: 500 13px/1.5 var(--f-text); color: var(--steel); }
+.ac-quiet span { display: block; margin-bottom: 3px; font: 600 10px/1 var(--f-display); letter-spacing: .1em; text-transform: uppercase; }
+.ac-empty { font: 500 15px/1.4 var(--f-text); color: var(--steel); }
+.ac-chart { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 5px; }
+.ac-col { flex: 1; min-width: 0; display: grid; grid-template-rows: 16px minmax(0, 1fr) 16px; gap: 4px; justify-items: stretch; text-align: center; }
+.ac-col-n { font: 600 11px/16px var(--f-text); color: var(--fog); font-variant-numeric: tabular-nums; }
+.ac-col-l { font: 500 11px/16px var(--f-code); color: var(--steel); }
+.ac-col.cur .ac-col-l { color: var(--orange); font-weight: 700; }
+.ac-col-bar { align-self: end; display: flex; flex-direction: column-reverse; min-height: 0; border-radius: 2px 2px 0 0; overflow: hidden; }
+.ac-col-bar i { display: block; min-height: 1px; }
+.ac-col:not(:has(.ac-col-bar i)) .ac-col-bar { height: 2px !important; background: rgba(127, 141, 179, .2); }
+.ac-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; }
+.ac-rail { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.ac-rail > .us-now { flex: none; }
+.ac-live { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ac-ticker { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 12px; align-content: start; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--navy-3) transparent; }
+.ac-tick { display: grid; grid-template-columns: 44px 10px minmax(0, 1fr); gap: 8px; align-items: start; }
+.ac-tick-t { font: 500 12px/20px var(--f-code); color: var(--steel); }
+.ac-tick > i { width: 10px; height: 10px; margin-top: 5px; border-radius: 2px; }
+.ac-tick b { font: 700 14px/20px var(--f-text); color: var(--paper); }
+.ac-tick span { font: 500 13px/20px var(--f-text); color: var(--steel); }
+.ac-tick p { margin: 1px 0 0; font: 500 13px/1.4 var(--f-text); color: var(--fog); overflow-wrap: anywhere; }
+.ac-tick em { font-style: normal; color: var(--amber); }
+@media (max-width: 1100px) {
+  .ac-stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: 'head' 'chart' 'tenants' 'people'; overflow-y: auto; }
+  .ac-card { min-height: 260px; }
+  .ac-head { flex-direction: column-reverse; }
+}

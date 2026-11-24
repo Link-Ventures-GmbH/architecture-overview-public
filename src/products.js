@@ -54,6 +54,18 @@ export function buildFeed(feed, usage, hosts, adapters = ADAPTERS) {
       ...settings(usage),
     };
   }
+  if (feed.type === 'local-http') {
+    // an adapter script that runs here and asks the system over HTTPS; it gets the origin as its only
+    // argument and the token from the local secrets file, never from the registry
+    let origin = null;
+    try { origin = new URL(String(feed.url)).origin; } catch { /* not a URL */ }
+    if (!origin || !origin.startsWith('https://')) return { error: 'feed.url must be an https URL' };
+    if (!hosts.includes(origin)) return { error: `${origin} is not allowed in control.json` };
+    if (!/^[a-z0-9-]+$/.test(String(feed.script || ''))) return { error: 'feed.script must be an adapter name' };
+    const script = path.join(adapters, feed.script, 'usage-feed.cjs');
+    if (!existsSync(script)) return { error: `no adapter ${feed.script}` };
+    return { command: [process.execPath, script, origin], secret: origin, ...settings(usage) };
+  }
   return { error: `adapter type ${feed.type} is not built yet` };
 }
 
