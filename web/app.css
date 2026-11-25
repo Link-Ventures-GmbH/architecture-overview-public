@@ -1361,7 +1361,7 @@ body.tabs-5 .repo { padding-left: 22px; }
   .rail { padding: 16px; }
   .projects { top: 0; }
 }
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   :root { --top-h: 180px; }
   .top { flex-wrap: wrap; align-content: center; gap: 10px 12px; }
   .mark { width: 38px; height: 38px; }
@@ -1374,6 +1374,9 @@ body.tabs-5 .repo { padding-left: 22px; }
   .switch button, .switch.five button { min-width: 0; height: 44px; padding: 0 4px; letter-spacing: .06em; border-radius: 3px; }
   .switch button[aria-selected='true'] { background: #C8481A; }
   .switch-thumb { display: none; }
-  .ac-col-l, .ac-col-n { font-size: 9px; overflow: visible; white-space: nowrap; }
+  .ac-col-l, .ac-col-n { font-size: 10px; letter-spacing: -.03em; white-space: nowrap; }
   .ac-chart { gap: 2px; }
+  .timeline { grid-template-columns: auto minmax(0, 1fr); gap: 16px; padding: 0 16px; }
+  .tl-caption { display: none; }
+  .map[data-view='logic'] .bands { grid-template-columns: minmax(0, 1fr); }
 }
